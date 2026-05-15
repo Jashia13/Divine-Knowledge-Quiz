@@ -1,0 +1,835 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Divine Knowledge Quiz</title>
+
+<!-- ═══════════════════════════════════════════════════
+  FIREBASE SETUP — 5 minutes, completely free
+  1. Go to https://console.firebase.google.com
+  2. Click "Add project" → name it anything → continue
+  3. Left sidebar → Build → Realtime Database → Create database
+  4. Choose "Start in test mode" → Enable
+  5. Gear icon → Project settings → scroll to "Your apps"
+  6. Click </> (Web) → Register → copy the firebaseConfig object
+  7. Replace the placeholder values in FIREBASE_CONFIG below
+  8. Done — host and display sync in real time across devices!
+═══════════════════════════════════════════════════ -->
+
+<script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-database-compat.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Cinzel:wght@500;600;700&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#08081a;--surface:#10102a;--surface2:#181838;--border:rgba(255,255,255,0.07);
+  --gold:#f0c040;--gold2:#c89a20;--white:#eeeeff;--muted:rgba(238,238,255,0.45);
+  --hint:#e8a800;--hintb:rgba(232,168,0,0.15);--hintg:rgba(232,168,0,0.5);
+  --c1:#e03535;--c1b:rgba(224,53,53,0.2);
+  --c2:#2878e8;--c2b:rgba(40,120,232,0.2);
+  --c3:#18b860;--c3b:rgba(24,184,96,0.2);
+  --c4:#e87820;--c4b:rgba(232,120,32,0.2);
+}
+html,body{height:100%;width:100%;background:var(--bg);color:var(--white);font-family:'Nunito',sans-serif;overflow:hidden}
+.screen{display:none;height:100vh;width:100vw;flex-direction:column;overflow:hidden}
+.screen.on{display:flex}
+.panel{display:none;flex-direction:column}
+.panel.on{display:flex}
+
+/* ── SHARED ── */
+.inp{background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:11px 16px;color:var(--white);font-family:'Nunito',sans-serif;font-size:14px;font-weight:700;outline:none;transition:border-color .2s;width:100%}
+.inp::placeholder{color:rgba(238,238,255,.22);font-weight:600}
+.inp:focus{border-color:rgba(240,192,64,.5)}
+.sec{font-size:10px;font-weight:800;letter-spacing:3px;text-transform:uppercase;color:var(--muted);display:block;margin-bottom:8px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.pick{background:var(--surface2);border:2px solid var(--border);border-radius:10px;padding:11px 8px;color:var(--white);font-family:'Nunito',sans-serif;font-size:13px;font-weight:800;cursor:pointer;transition:all .18s;text-align:center}
+.pick .ico{font-size:18px;display:block;margin-bottom:3px}
+.pick small{display:block;font-weight:600;font-size:10px;color:var(--muted);margin-top:2px}
+.pick:hover{border-color:rgba(240,192,64,.4)}
+.pick.on{border-color:var(--gold);background:rgba(240,192,64,.12);color:var(--gold)}
+.big-btn{width:100%;border:none;border-radius:12px;padding:16px;font-family:'Nunito',sans-serif;font-size:16px;font-weight:900;cursor:pointer;transition:all .2s;letter-spacing:1px;text-transform:uppercase}
+.big-btn.gold{background:var(--gold);color:#111}
+.big-btn.gold:hover{background:#ffe060;transform:translateY(-1px)}
+.big-btn.ghost{background:var(--surface2);color:rgba(238,238,255,.6);margin-top:6px}
+.big-btn.ghost:hover{background:rgba(255,255,255,.08)}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:16px;margin-bottom:12px}
+.row-c{display:flex;align-items:center;gap:8px}
+.dot{width:12px;height:12px;border-radius:50%;flex-shrink:0}
+
+/* ═══════════════════════════
+   HOST VIEW
+═══════════════════════════ */
+#hv{background:var(--bg);overflow-y:auto}
+#hv-wrap{max-width:680px;width:100%;margin:0 auto;padding:18px}
+.hv-head{text-align:center;margin-bottom:20px}
+.hv-head h1{font-family:'Cinzel Decorative',cursive;font-size:clamp(16px,3vw,24px);color:var(--gold);font-weight:900}
+.hv-head p{font-size:11px;color:var(--muted);letter-spacing:2px;text-transform:uppercase;margin-top:4px}
+#h-code-banner{background:rgba(240,192,64,.08);border:1px solid rgba(240,192,64,.25);border-radius:12px;padding:14px 18px;margin-bottom:14px;display:none}
+#h-code-banner.on{display:block}
+.code-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.code-box{font-family:'Cinzel',serif;font-size:28px;font-weight:700;color:var(--gold);letter-spacing:4px;padding:6px 16px;background:rgba(240,192,64,.08);border:1px solid rgba(240,192,64,.25);border-radius:8px}
+.link-box{font-size:11px;color:var(--muted);background:var(--surface2);border-radius:6px;padding:6px 12px;font-family:monospace;word-break:break-all;margin-top:6px;cursor:pointer;transition:background .2s}
+.link-box:hover{background:rgba(255,255,255,.06)}
+.link-lbl{font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--gold);font-weight:800;margin-bottom:3px}
+#h-copy-toast{font-size:11px;color:#4ee89b;margin-top:6px;display:none}
+.hg-qtop{display:flex;gap:6px;align-items:center;margin-bottom:8px;flex-wrap:wrap}
+.hg-cat{font-size:10px;font-weight:800;letter-spacing:2px;text-transform:uppercase;background:rgba(240,192,64,.1);border:1px solid rgba(240,192,64,.2);border-radius:20px;padding:3px 12px;color:var(--gold)}
+.hg-diff{font-size:10px;font-weight:800;letter-spacing:2px;text-transform:uppercase;border-radius:20px;padding:3px 10px}
+.hg-diff.easy{color:#18b860;background:rgba(24,184,96,.1);border:1px solid rgba(24,184,96,.2)}
+.hg-diff.hard{color:#e03535;background:rgba(224,53,53,.1);border:1px solid rgba(224,53,53,.2)}
+.ans-label{font-size:10px;font-weight:800;letter-spacing:2px;text-transform:uppercase;color:#4ee89b;margin-bottom:4px}
+.hg-nav{display:flex;gap:6px;flex-wrap:wrap}
+.hb{background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:8px 14px;color:var(--white);font-family:'Nunito',sans-serif;font-size:12px;font-weight:800;cursor:pointer;transition:all .15s;white-space:nowrap}
+.hb:hover{background:rgba(255,255,255,.07)}
+.hb.gold{border-color:rgba(240,192,64,.4);color:var(--gold)}.hb.gold:hover{background:rgba(240,192,64,.1)}
+.hb.grn{border-color:rgba(24,184,96,.4);color:#4ee89b}.hb.grn:hover{background:rgba(24,184,96,.1)}
+.hb.red{border-color:rgba(224,53,53,.4);color:#ff6060}.hb.red:hover{background:rgba(224,53,53,.1)}
+.hb.amber{border-color:rgba(240,192,64,.4);color:var(--hint)}.hb.amber:hover{background:rgba(232,168,0,.1)}
+.timer-row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+#h-timer-num{font-family:'Cinzel Decorative',cursive;font-size:32px;font-weight:900;color:var(--gold);min-width:60px;text-align:center}
+#h-timer-num.urg{color:#e03535;animation:blink 1s steps(1) infinite}
+
+/* host team cards */
+.h-team{border-radius:12px;border:2px solid;padding:12px 14px;margin-bottom:8px}
+.ht-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.ht-info .ht-name{font-family:'Cinzel',serif;font-size:clamp(14px,2vw,18px);font-weight:700}
+.ht-info .ht-members{font-size:11px;opacity:.45;margin-top:1px}
+.ht-right{display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+.ht-score{font-family:'Cinzel Decorative',cursive;font-size:clamp(32px,5vw,44px);font-weight:900;line-height:1}
+/* host hint dots */
+.ht-hint-dots{display:flex;gap:4px;justify-content:flex-end}
+.ht-hdot{width:10px;height:10px;border-radius:50%;background:var(--gold);transition:opacity .3s,background .3s}
+.ht-hdot.used{opacity:.18;background:var(--muted)}
+.ht-btns{display:flex;gap:5px;flex-wrap:wrap}
+.ht-btn{flex:1;min-width:60px;border:none;border-radius:8px;padding:9px 6px;font-family:'Nunito',sans-serif;font-size:11px;font-weight:900;cursor:pointer;transition:all .15s;text-transform:uppercase;letter-spacing:.4px}
+.ht-btn:disabled{opacity:.3;cursor:not-allowed}
+.ht-buzz{background:rgba(255,255,255,.08);color:var(--white);border:1px solid rgba(255,255,255,.12)}
+.ht-buzz:hover:not(:disabled){background:rgba(255,255,255,.15)}
+.ht-ok{background:rgba(24,184,96,.18);color:#4ee89b;border:1px solid rgba(24,184,96,.3)}
+.ht-ok:hover:not(:disabled){background:rgba(24,184,96,.35)}
+.ht-no{background:rgba(224,53,53,.18);color:#ff6060;border:1px solid rgba(224,53,53,.3)}
+.ht-no:hover:not(:disabled){background:rgba(224,53,53,.35)}
+.ht-hint{background:rgba(232,168,0,.15);color:var(--hint);border:1px solid rgba(232,168,0,.3)}
+.ht-hint:hover:not(:disabled){background:rgba(232,168,0,.3)}
+.ht-adj{background:transparent;border:1px solid var(--border);color:var(--muted);padding:9px 10px;font-size:15px;font-weight:900;flex:0 0 auto}
+.ht1{border-color:var(--c1);background:var(--c1b)}.ht1 .ht-score{color:#ff7070}
+.ht2{border-color:var(--c2);background:var(--c2b)}.ht2 .ht-score{color:#6ab5ff}
+.ht3{border-color:var(--c3);background:var(--c3b)}.ht3 .ht-score{color:#4ee89b}
+.ht4{border-color:var(--c4);background:var(--c4b)}.ht4 .ht-score{color:#ffb060}
+
+/* ═══════════════════════════
+   DISPLAY VIEW — BIG SCREEN
+═══════════════════════════ */
+#dv{background:var(--bg);position:relative}
+#dv::before{content:'';position:absolute;inset:0;background-image:radial-gradient(ellipse at 50% 0%,rgba(240,192,64,.06) 0%,transparent 65%),radial-gradient(1px 1px at 20% 30%,rgba(255,255,255,.4) 0%,transparent 100%),radial-gradient(1px 1px at 80% 10%,rgba(255,255,255,.4) 0%,transparent 100%),radial-gradient(1px 1px at 60% 70%,rgba(255,255,255,.3) 0%,transparent 100%),radial-gradient(1.5px 1.5px at 10% 60%,rgba(255,255,255,.3) 0%,transparent 100%),radial-gradient(1px 1px at 90% 80%,rgba(255,255,255,.3) 0%,transparent 100%);pointer-events:none;z-index:0}
+
+/* waiting */
+#dv-wait{flex:1;align-items:center;justify-content:center;flex-direction:column;gap:20px;text-align:center;padding:40px;position:relative;z-index:1}
+#dv-wait .big-stars{font-size:clamp(16px,2vw,22px);color:var(--gold);letter-spacing:16px}
+#dv-wait h1{font-family:'Cinzel Decorative',cursive;font-size:clamp(28px,6vw,72px);font-weight:900;color:var(--gold);line-height:1.15}
+.dv-sub{font-size:clamp(11px,1.4vw,16px);color:var(--muted);letter-spacing:3px;text-transform:uppercase}
+.dv-status{font-size:clamp(12px,1.5vw,17px);color:rgba(240,192,64,.5);letter-spacing:2px;text-transform:uppercase;margin-top:10px}
+.open-host{background:transparent;border:1px solid rgba(240,192,64,.3);border-radius:10px;padding:12px 28px;color:rgba(240,192,64,.6);font-family:'Nunito',sans-serif;font-size:13px;font-weight:800;cursor:pointer;transition:all .2s;letter-spacing:2px;text-transform:uppercase}
+.open-host:hover{border-color:var(--gold);color:var(--gold);background:rgba(240,192,64,.06)}
+
+/* top bar */
+#dg-bar{display:flex;align-items:center;justify-content:space-between;padding:10px 24px;background:rgba(8,8,26,.9);border-bottom:1px solid rgba(240,192,64,.12);flex-shrink:0;position:relative;z-index:1}
+#dg-title{font-family:'Cinzel Decorative',cursive;font-size:clamp(12px,1.4vw,18px);font-weight:900;color:var(--gold)}
+#dg-qnum-bar{font-size:clamp(10px,1.2vw,14px);font-weight:800;letter-spacing:3px;color:var(--muted);text-transform:uppercase}
+#dg-prog{position:absolute;bottom:0;left:0;right:0;height:3px;background:rgba(255,255,255,.05)}
+#dg-progbar{height:100%;background:linear-gradient(90deg,var(--gold2),var(--gold));transition:width .5s;box-shadow:0 0 8px rgba(240,192,64,.4)}
+
+/* scores row */
+#dg-scores{display:flex;gap:clamp(8px,1.2vw,16px);padding:clamp(8px,1.2vw,14px) clamp(12px,2vw,24px);flex-shrink:0;justify-content:center;position:relative;z-index:1}
+.dsc{flex:1;max-width:300px;border-radius:clamp(10px,1.5vw,18px);border:2px solid;padding:clamp(10px,1.4vw,16px) clamp(12px,1.8vw,20px);transition:transform .2s}
+.dsc.buzz-glow{animation:score-buzz .6s ease}
+.dsc-lbl{font-size:clamp(7px,.9vw,11px);font-weight:800;letter-spacing:3px;text-transform:uppercase;opacity:.55}
+.dsc-name{font-family:'Cinzel',serif;font-size:clamp(15px,2vw,26px);font-weight:700;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+.dsc-members{font-size:clamp(8px,.85vw,11px);opacity:.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
+.dsc-score{font-family:'Cinzel Decorative',cursive;font-size:clamp(46px,7vw,100px);font-weight:900;line-height:1;margin-top:3px}
+/* hint dots on display score cards */
+.dsc-hints{display:flex;gap:clamp(3px,.4vw,6px);margin-top:5px}
+.dsc-hdot{border-radius:50%;background:var(--gold);transition:opacity .4s,transform .3s;box-shadow:0 0 5px rgba(240,192,64,.4)}
+.dsc-hdot.used{opacity:.12;box-shadow:none}
+.ds1{border-color:var(--c1);background:var(--c1b)}.ds1 .dsc-score{color:#ff7070;text-shadow:0 0 30px rgba(224,53,53,.4)}
+.ds2{border-color:var(--c2);background:var(--c2b)}.ds2 .dsc-score{color:#6ab5ff;text-shadow:0 0 30px rgba(40,120,232,.4)}
+.ds3{border-color:var(--c3);background:var(--c3b)}.ds3 .dsc-score{color:#4ee89b;text-shadow:0 0 30px rgba(24,184,96,.4)}
+.ds4{border-color:var(--c4);background:var(--c4b)}.ds4 .dsc-score{color:#ffb060;text-shadow:0 0 30px rgba(232,120,32,.4)}
+
+/* main content */
+#dg-main{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:clamp(4px,.8vw,12px) clamp(16px,3vw,40px);gap:clamp(6px,1vw,12px);overflow:hidden;position:relative;z-index:1}
+.dg-pills{display:flex;gap:8px;align-items:center;justify-content:center}
+.dg-cat-pill{background:rgba(240,192,64,.1);border:1px solid rgba(240,192,64,.22);border-radius:20px;padding:5px 18px;font-size:clamp(9px,.95vw,12px);font-weight:800;letter-spacing:3px;text-transform:uppercase;color:var(--gold)}
+.dg-diff-pill{border-radius:20px;padding:5px 14px;font-size:clamp(9px,.95vw,12px);font-weight:800;letter-spacing:2px;text-transform:uppercase}
+.dg-diff-pill.easy{background:rgba(24,184,96,.1);border:1px solid rgba(24,184,96,.22);color:#4ee89b}
+.dg-diff-pill.hard{background:rgba(224,53,53,.1);border:1px solid rgba(224,53,53,.22);color:#ff7070}
+#dg-qcard{background:rgba(16,16,42,.85);border:1px solid rgba(240,192,64,.14);border-radius:clamp(12px,2vw,22px);padding:clamp(16px,2.5vw,34px) clamp(20px,3.5vw,52px);width:100%;max-width:1100px;text-align:center;position:relative}
+#dg-qcard::before{content:'';position:absolute;top:0;left:50%;transform:translateX(-50%);width:50%;height:1px;background:linear-gradient(90deg,transparent,rgba(240,192,64,.4),transparent)}
+#dg-qnum{font-size:clamp(9px,.95vw,12px);font-weight:800;letter-spacing:3px;color:var(--muted);text-transform:uppercase;margin-bottom:10px}
+#dg-qtext{font-family:'Cinzel',serif;font-size:clamp(19px,2.8vw,38px);font-weight:700;line-height:1.5;color:var(--white)}
+
+/* hint reveal box */
+#dg-hint-wrap{width:100%;max-width:1100px;display:none}
+#dg-hint-wrap.show{display:block;animation:hint-drop .5s cubic-bezier(.34,1.3,.64,1)}
+#dg-hint-box{background:linear-gradient(135deg,rgba(20,16,4,.9),rgba(30,24,4,.9));border:1px solid rgba(240,192,64,.4);border-radius:clamp(10px,1.5vw,16px);padding:clamp(12px,1.8vw,20px) clamp(16px,2.5vw,32px);position:relative;box-shadow:0 0 40px rgba(232,168,0,.12),inset 0 1px 0 rgba(240,192,64,.1)}
+#dg-hint-box::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--gold),transparent);border-radius:2px 2px 0 0}
+.dg-hint-header{display:flex;align-items:center;gap:10px;margin-bottom:8px;flex-wrap:wrap}
+.dg-hint-badge{font-size:clamp(9px,.9vw,12px);font-weight:800;letter-spacing:3px;text-transform:uppercase;background:rgba(240,192,64,.15);border:1px solid rgba(240,192,64,.35);border-radius:20px;padding:3px 14px;color:var(--gold)}
+.dg-hint-who{font-size:clamp(10px,1.1vw,14px);font-weight:700;color:rgba(240,192,64,.7);letter-spacing:1px}
+#dg-hint-text{font-family:'Cinzel',serif;font-size:clamp(14px,2vw,26px);font-weight:600;color:rgba(240,220,120,1);line-height:1.5;text-align:center;text-shadow:0 0 20px rgba(240,192,64,.25)}
+
+/* answer */
+#dg-ans-wrap{width:100%;max-width:1100px}
+#dg-ans-hide{background:rgba(16,16,42,.7);border:1px dashed rgba(240,192,64,.2);border-radius:clamp(10px,1.5vw,16px);padding:clamp(11px,1.6vw,20px) clamp(16px,2.5vw,36px);text-align:center}
+#dg-ans-hide p{font-family:'Cinzel',serif;font-size:clamp(11px,1.2vw,15px);letter-spacing:3px;color:rgba(240,192,64,.35);text-transform:uppercase}
+#dg-ans-show{display:none;background:rgba(24,184,96,.07);border:1px solid rgba(24,184,96,.28);border-radius:clamp(10px,1.5vw,16px);padding:clamp(11px,1.6vw,20px) clamp(16px,2.5vw,36px);animation:pop-up .4s cubic-bezier(.34,1.56,.64,1)}
+#dg-ans-show.vis{display:block}
+#dg-ans-text{font-family:'Cinzel',serif;font-size:clamp(17px,2.4vw,32px);font-weight:700;color:#4ee89b;text-align:center;text-shadow:0 0 20px rgba(78,232,155,.3)}
+#dg-ans-note{font-size:clamp(10px,1.1vw,14px);color:rgba(78,232,155,.55);text-align:center;margin-top:5px;font-style:italic}
+
+/* timer */
+#dg-timer{font-family:'Cinzel Decorative',cursive;font-size:clamp(36px,6.5vw,84px);font-weight:900;color:var(--gold);line-height:1;text-align:center;text-shadow:0 0 30px rgba(240,192,64,.3)}
+#dg-timer.urg{color:#e03535;text-shadow:0 0 30px rgba(224,53,53,.5);animation:blink 1s steps(1) infinite}
+
+/* ═══════════════════════════
+   OVERLAYS
+═══════════════════════════ */
+.ov{position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .1s}
+.ov.on{opacity:1}
+#ov-buzz{flex-direction:column;gap:12px}
+#ov-buzz-bg{position:absolute;inset:0;opacity:.16}
+#ov-buzz-inner{position:relative;z-index:1;text-align:center;padding:clamp(20px,3vw,40px) clamp(30px,5vw,70px);border-radius:16px;border:3px solid}
+#ov-buzz-name{font-family:'Cinzel Decorative',cursive;font-size:clamp(34px,7.5vw,86px);font-weight:900;letter-spacing:2px}
+#ov-buzz-sub{font-family:'Cinzel',serif;font-size:clamp(13px,1.8vw,22px);letter-spacing:4px;text-transform:uppercase;opacity:.8;margin-top:4px}
+#ov-correct{flex-direction:column;gap:10px}
+#ov-correct.on{animation:fb-pop .25s ease}
+#ov-correct-bg{position:absolute;inset:0;background:rgba(24,184,96,.14)}
+#ov-correct-mark{font-family:'Cinzel Decorative',cursive;font-size:clamp(70px,16vw,200px);font-weight:900;color:#4ee89b;text-shadow:0 0 80px rgba(78,232,155,.7);position:relative;z-index:1;line-height:1}
+#ov-correct-label{font-family:'Cinzel',serif;font-size:clamp(16px,2.8vw,40px);font-weight:700;color:#4ee89b;letter-spacing:3px;text-transform:uppercase;position:relative;z-index:1}
+#ov-wrong{flex-direction:column;gap:10px}
+#ov-wrong.on{animation:fb-pop .25s ease}
+#ov-wrong-bg{position:absolute;inset:0;background:rgba(224,53,53,.14)}
+#ov-wrong-mark{font-family:'Cinzel Decorative',cursive;font-size:clamp(70px,16vw,200px);font-weight:900;color:#ff7070;text-shadow:0 0 80px rgba(224,53,53,.7);position:relative;z-index:1;line-height:1}
+#ov-wrong.on #ov-wrong-mark{animation:shake .4s ease}
+#ov-wrong-label{font-family:'Cinzel',serif;font-size:clamp(16px,2.8vw,40px);font-weight:700;color:#ff7070;letter-spacing:3px;text-transform:uppercase;position:relative;z-index:1}
+
+/* winner */
+#dv-win{flex:1;align-items:center;justify-content:center;flex-direction:column;gap:16px;text-align:center;padding:40px;overflow-y:auto;position:relative;z-index:1}
+#dw-label{font-size:clamp(10px,1.2vw,14px);font-weight:800;letter-spacing:6px;text-transform:uppercase;color:var(--gold)}
+#dw-name{font-family:'Cinzel Decorative',cursive;font-size:clamp(44px,11vw,120px);font-weight:900;line-height:1}
+#dw-pts{font-size:clamp(15px,2.2vw,26px);font-weight:700;color:var(--muted);letter-spacing:3px}
+#dw-stars{font-size:clamp(18px,2.8vw,28px);color:var(--gold);letter-spacing:10px}
+#dw-quote{font-family:'Cinzel',serif;font-style:italic;font-size:clamp(11px,1.4vw,17px);color:var(--muted);max-width:680px;line-height:1.9}
+
+/* ═══════════════════════════
+   KEYFRAMES
+═══════════════════════════ */
+@keyframes score-buzz{0%{transform:scale(1.05) rotate(-1deg)}25%{transform:scale(1.07) rotate(1deg)}50%{transform:scale(1.05)}100%{transform:scale(1)}}
+@keyframes pop-up{from{transform:scale(.85);opacity:0}to{transform:scale(1);opacity:1}}
+@keyframes fb-pop{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:scale(1)}}
+@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-22px)}40%{transform:translateX(22px)}60%{transform:translateX(-14px)}80%{transform:translateX(14px)}}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.35}}
+@keyframes buzz-in{from{transform:translateY(-40px) scale(.9);opacity:0}to{transform:translateY(0) scale(1);opacity:1}}
+@keyframes hint-drop{from{transform:translateY(-20px) scale(.96);opacity:0}to{transform:translateY(0) scale(1);opacity:1}}
+@keyframes hint-glow{0%,100%{box-shadow:0 0 20px rgba(232,168,0,.12)}50%{box-shadow:0 0 40px rgba(232,168,0,.3)}}
+</style>
+</head>
+<body>
+
+<!-- ════════════════════════
+  HOST VIEW  —  ?host
+════════════════════════ -->
+<div id="hv" class="screen">
+<div id="hv-wrap">
+
+  <div class="hv-head"><h1>✦ Host Controls ✦</h1><p>Divine Knowledge Quiz · The Religion of God</p></div>
+
+  <div id="h-code-banner">
+    <label class="sec">Game Room Code</label>
+    <div class="code-row">
+      <div class="code-box" id="h-code-val">—</div>
+      <button class="hb gold" onclick="hNewCode()">🔄 New Code</button>
+    </div>
+    <div style="margin-top:10px">
+      <div class="link-lbl">📺 Display Link — send to production team</div>
+      <div class="link-box" id="h-disp-link" onclick="copyLink('disp')" title="Click to copy">—</div>
+    </div>
+    <div style="margin-top:8px">
+      <div class="link-lbl">🎛 Host Link — your controls link</div>
+      <div class="link-box" id="h-host-link" onclick="copyLink('host')" title="Click to copy">—</div>
+    </div>
+    <div id="h-copy-toast">✓ Copied to clipboard!</div>
+  </div>
+
+  <!-- SETUP -->
+  <div id="hp-setup" class="panel on">
+    <div class="card">
+      <label class="sec">Step 1 — Playing as…</label>
+      <div class="g2">
+        <button class="pick on" id="hb-teams" onclick="hMode('teams')"><span class="ico">🏆</span>Teams<small>2–4 teams</small></button>
+        <button class="pick" id="hb-players" onclick="hMode('players')"><span class="ico">👤</span>Individuals<small>2–4 players</small></button>
+      </div>
+    </div>
+    <div class="card">
+      <label class="sec" id="h-cnt-lbl">Step 2 — How many teams?</label>
+      <div class="g3">
+        <button class="pick on" id="hc-2" onclick="hCount(2)">2</button>
+        <button class="pick" id="hc-3" onclick="hCount(3)">3</button>
+        <button class="pick" id="hc-4" onclick="hCount(4)">4</button>
+      </div>
+    </div>
+    <div class="card">
+      <label class="sec" id="h-nm-lbl">Step 3 — Team Names</label>
+      <div id="h-names" style="display:flex;flex-direction:column;gap:8px"></div>
+    </div>
+    <div class="card" id="h-mem-card">
+      <label class="sec">Step 4 — Team Members <span style="opacity:.5;font-weight:400">(optional)</span></label>
+      <div id="h-members" style="display:flex;flex-direction:column;gap:8px"></div>
+    </div>
+    <div class="card">
+      <label class="sec">Step 5 — Difficulty</label>
+      <div class="g3">
+        <button class="pick on" id="hd-easy" onclick="hDiff('easy')"><span class="ico">⭐</span>Easy<small>Ages 9–13</small></button>
+        <button class="pick" id="hd-hard" onclick="hDiff('hard')"><span class="ico">🔥</span>Hard<small>Ages 13–18</small></button>
+        <button class="pick" id="hd-mixed" onclick="hDiff('mixed')"><span class="ico">✨</span>Mixed<small>Both levels</small></button>
+      </div>
+    </div>
+    <div class="card">
+      <label class="sec">Step 6 — Questions per round</label>
+      <div class="g4">
+        <button class="pick" id="hq-10" onclick="hQc(10)">10<br><small>Quick</small></button>
+        <button class="pick on" id="hq-20" onclick="hQc(20)">20<br><small>Standard</small></button>
+        <button class="pick" id="hq-30" onclick="hQc(30)">30<br><small>Long</small></button>
+        <button class="pick" id="hq-0" onclick="hQc(0)">All<br><small>Full bank</small></button>
+      </div>
+    </div>
+    <div class="card">
+      <label class="sec">Step 7 — Hints (lifelines) per team</label>
+      <div class="g4">
+        <button class="pick" id="hh-0" onclick="hHintMax(0)">0<br><small>None</small></button>
+        <button class="pick" id="hh-1" onclick="hHintMax(1)">1<br><small>One</small></button>
+        <button class="pick" id="hh-2" onclick="hHintMax(2)">2<br><small>Two</small></button>
+        <button class="pick on" id="hh-3" onclick="hHintMax(3)">3<br><small>Three</small></button>
+      </div>
+    </div>
+    <button class="big-btn gold" onclick="hStart()">⚡ Start the Quiz!</button>
+    <button class="big-btn ghost" onclick="openDisplay()">📺 Open Display in New Window</button>
+    <div style="height:16px"></div>
+  </div>
+
+  <!-- GAME PANEL -->
+  <div id="hp-game" class="panel">
+    <div class="card">
+      <div id="hg-qwrap" style="background:var(--surface2);border-radius:12px;padding:14px 16px;margin-bottom:12px">
+        <div class="hg-qtop">
+          <div class="hg-cat" id="hg-cat">—</div>
+          <div class="hg-diff easy" id="hg-diff">EASY</div>
+          <div id="hg-qnum" style="margin-left:auto;font-size:11px;color:var(--muted);font-weight:800;letter-spacing:2px">Q 1/20</div>
+        </div>
+        <div id="hg-q" style="font-family:'Cinzel',serif;font-size:clamp(13px,1.8vw,16px);font-weight:600;color:var(--white);line-height:1.5;margin-bottom:10px">—</div>
+        <div class="ans-label">✓ Answer</div>
+        <div id="hg-a" style="font-family:'Cinzel',serif;font-size:clamp(12px,1.6vw,15px);font-weight:600;color:#4ee89b;line-height:1.4">—</div>
+        <div id="hg-hint" style="font-size:11px;color:rgba(78,232,155,.55);font-style:italic;margin-top:4px"></div>
+      </div>
+      <div class="hg-nav">
+        <button class="hb" onclick="hPrev()">← Prev</button>
+        <button class="hb gold" onclick="hReveal()">👁 Reveal</button>
+        <button class="hb grn" onclick="hNext()">Next →</button>
+        <span style="flex:1"></span>
+        <button class="hb amber" onclick="hClearHint()" id="h-clear-hint" style="display:none">✕ Clear Hint</button>
+        <button class="hb red" onclick="hEnd()">🏆 End</button>
+        <button class="hb" style="opacity:.5" onclick="hBackSetup()">⚙</button>
+      </div>
+    </div>
+    <div class="card">
+      <label class="sec">Timer</label>
+      <div class="timer-row">
+        <div id="h-timer-num">30</div>
+        <button class="hb" onclick="hTset(15)">15s</button>
+        <button class="hb" onclick="hTset(20)">20s</button>
+        <button class="hb" onclick="hTset(30)">30s</button>
+        <button class="hb" onclick="hTset(60)">60s</button>
+        <button class="hb gold" onclick="hTstart()">▶ Start</button>
+        <button class="hb" onclick="hTstop()">■ Stop</button>
+        <button class="hb" onclick="hTreset()">↺</button>
+      </div>
+    </div>
+    <div class="card">
+      <label class="sec">Teams — Buzz · Correct · Wrong · 💡 Hint · Adjust</label>
+      <div id="hg-teams"></div>
+    </div>
+    <div style="height:16px"></div>
+  </div>
+
+</div>
+</div>
+
+<!-- ════════════════════════
+  DISPLAY VIEW  —  TV / Projector
+════════════════════════ -->
+<div id="dv" class="screen on">
+
+  <!-- WAITING -->
+  <div id="dv-wait" class="panel on" style="flex:1">
+    <div class="big-stars">✦ ✦ ✦</div>
+    <h1>Divine Knowledge Quiz</h1>
+    <p class="dv-sub">The Religion of God · His Holiness Riaz Ahmed Gohar Shahi</p>
+    <p class="dv-status">Waiting for host to start the game…</p>
+    <button class="open-host" onclick="openHost()">⚙ Open Host Controls</button>
+  </div>
+
+  <!-- GAME DISPLAY -->
+  <div id="dv-game" class="panel" style="flex:1">
+    <div id="dg-bar">
+      <div id="dg-title">✦ Divine Knowledge Quiz</div>
+      <div id="dg-qnum-bar">Question 1</div>
+      <div id="dg-prog"><div id="dg-progbar" style="width:0%"></div></div>
+    </div>
+    <div id="dg-scores"></div>
+    <div id="dg-main">
+      <div class="dg-pills">
+        <div class="dg-cat-pill" id="dg-cat">—</div>
+        <div class="dg-diff-pill easy" id="dg-diff">EASY</div>
+      </div>
+      <div id="dg-qcard">
+        <div id="dg-qnum">Question 1 of 20</div>
+        <div id="dg-qtext">—</div>
+      </div>
+
+      <!-- HINT BOX (hidden until hint used) -->
+      <div id="dg-hint-wrap">
+        <div id="dg-hint-box" style="animation:hint-glow 2s ease infinite">
+          <div class="dg-hint-header">
+            <span class="dg-hint-badge">💡 Hint Used</span>
+            <span class="dg-hint-who" id="dg-hint-who">—</span>
+          </div>
+          <div id="dg-hint-text">—</div>
+        </div>
+      </div>
+
+      <div id="dg-ans-wrap">
+        <div id="dg-ans-hide"><p>✦ Answer Hidden — Waiting for Host ✦</p></div>
+        <div id="dg-ans-show">
+          <div id="dg-ans-text">—</div>
+          <div id="dg-ans-note"></div>
+        </div>
+      </div>
+      <div id="dg-timer">30</div>
+    </div>
+  </div>
+
+  <!-- WINNER -->
+  <div id="dv-win" class="panel" style="flex:1">
+    <div id="dw-label">✦ Champion of Divine Knowledge ✦</div>
+    <div id="dw-name">—</div>
+    <div id="dw-pts">—</div>
+    <div id="dw-stars">✦ ✦ ✦</div>
+    <div id="dw-quote">"The best and most exalted person is the one whose heart has the Love of God, even if that person has no religion."<br><span style="font-size:clamp(10px,1.2vw,13px);color:rgba(240,192,64,.5);font-style:normal;letter-spacing:2px">— His Holiness Riaz Ahmed Gohar Shahi</span></div>
+  </div>
+
+  <!-- OVERLAYS -->
+  <div class="ov" id="ov-buzz">
+    <div id="ov-buzz-bg"></div>
+    <div id="ov-buzz-inner">
+      <div id="ov-buzz-name">⚡ TEAM NAME</div>
+      <div id="ov-buzz-sub">Buzzed In!</div>
+    </div>
+  </div>
+  <div class="ov" id="ov-correct">
+    <div id="ov-correct-bg"></div>
+    <div id="ov-correct-mark">✓</div>
+    <div id="ov-correct-label">Correct! +10 Points</div>
+  </div>
+  <div class="ov" id="ov-wrong">
+    <div id="ov-wrong-bg"></div>
+    <div id="ov-wrong-mark">✗</div>
+    <div id="ov-wrong-label">Wrong! −10 Points</div>
+  </div>
+</div>
+
+<script>
+/* ════ FIREBASE CONFIG ════ */
+const FIREBASE_CONFIG = {
+  apiKey:            "YOUR_API_KEY",
+  authDomain:        "YOUR_PROJECT_ID.firebaseapp.com",
+  databaseURL:       "https://YOUR_PROJECT_ID-default-rtdb.firebaseio.com",
+  projectId:         "YOUR_PROJECT_ID",
+  storageBucket:     "YOUR_PROJECT_ID.appspot.com",
+  messagingSenderId: "YOUR_SENDER_ID",
+  appId:             "YOUR_APP_ID"
+};
+
+/* ════ QUESTION BANK ════ */
+const EASY_Q=[
+  {c:"Fundamentals",d:"easy",q:"What is the Religion of God according to the book?",a:"Divine Love",n:"God is love, and the religion of God is love."},
+  {c:"Fundamentals",d:"easy",q:"How many types of religion are described in the book?",a:"Two — the Religion of the Body and the Religion of the Soul",n:"All 313 religions founded by prophets were Religions of the Body."},
+  {c:"Fundamentals",d:"easy",q:"In the book, religions are compared to sailboats. What are scholars compared to?",a:"Sailors",n:"Reaching the destination is difficult if either the sailboat or the sailor is faulty."},
+  {c:"Fundamentals",d:"easy",q:"Who is able to guide people to God even through a damaged religion?",a:"The Saints",n:"People with religious incapacity flock to the Saints for this reason."},
+  {c:"Fundamentals",d:"easy",q:"People who love God but follow no religion are better than those who follow religion but have no what?",a:"God's love",n:"The book places love of God above outward religious practice."},
+  {c:"Prophets & Numbers",d:"easy",q:"How many Prophets were sent into the world?",a:"124,000",n:"They established 313 religions altogether."},
+  {c:"Prophets & Numbers",d:"easy",q:"How many religions did the Prophets establish in total?",a:"313",n:"All were Religions of the Body, not the Religion of the Soul."},
+  {c:"Prophets & Numbers",d:"easy",q:"How many types of creatures were created to serve the needs of souls?",a:"18,000",n:"Six thousand each in the sea, on land, and in the air."},
+  {c:"Prophets & Numbers",d:"easy",q:"How many creatures were created in the sea alone?",a:"Six thousand",n:"Equal numbers were made on land and in the air, totalling 18,000."},
+  {c:"Creation",d:"easy",q:"In which country was Adam dropped after leaving paradise?",a:"Sri Lanka",n:"Eve was dropped in Jeddah. The Asian lineage began through them."},
+  {c:"Creation",d:"easy",q:"In which city was Eve dropped after leaving paradise?",a:"Jeddah",n:"Adam was in Sri Lanka."},
+  {c:"Creation",d:"easy",q:"What language does God speak with the angels?",a:"Suryani",n:"All names of the seven heavens and hells come from Suryani."},
+  {c:"Creation",d:"easy",q:"What was Adam's body created from?",a:"Clay from paradise",n:"Iblis spat at it out of jealousy during its creation."},
+  {c:"Creation",d:"easy",q:"From which part of Adam's body was Eve created?",a:"His left rib",n:"A soul was placed in it which became Eve."},
+  {c:"Creation",d:"easy",q:"What did Iblis do to Adam's body during its creation?",a:"Iblis spat at it — the saliva fell on the belly button",n:"The saliva and its germ entered the body, giving rise to the Nafs."},
+  {c:"Creation",d:"easy",q:"After how many months of pregnancy does the bio-spirit (animal spirit) enter the womb?",a:"Four months",n:"Before that, the mineral and botanical spirits help the baby grow."},
+  {c:"Creation",d:"easy",q:"What is the name of the physical world we live in?",a:"Nasut — the Terrestrial Realm",n:"Beyond Nasut are Malakut, Jabrut, Lahut, Wahdat and Ahdiyat."},
+  {c:"Heavens & Hells",d:"easy",q:"How many heavens did God create?",a:"Seven",n:"Khuld, Daar-us-Salaam, Daar-ul-Qaraar, Eden, Al-Mawa, Naeem and Firdaus."},
+  {c:"Heavens & Hells",d:"easy",q:"How many hells did God create?",a:"Seven",n:"Saqar, Saeer, Nutaa, Hutama, Jaheem, Jahanum and Hawia."},
+  {c:"Heavens & Hells",d:"easy",q:"What is the name of the lowest grade of paradise?",a:"Khuld",n:"The Qalb's destination in the hereafter is Khuld."},
+  {c:"The Subtleties",d:"easy",q:"What colour is the heart subtlety called the Qalb?",a:"Yellow",n:"Upon revival, man begins to see yellowish light in the eyes."},
+  {c:"The Subtleties",d:"easy",q:"Which Grand Prophet received knowledge of the Qalb?",a:"Adam",n:"The Qalb is like the telephone operator between man and God."},
+  {c:"The Subtleties",d:"easy",q:"Which Grand Prophet received knowledge of Sirri — the white subtlety?",a:"Moses",n:"Sirri is white and its Dhikr is 'Ya Hayyu, Ya Qayyum'."},
+  {c:"The Subtleties",d:"easy",q:"Which Grand Prophet received knowledge of Khafi — the green subtlety?",a:"Jesus Christ",n:"Khafi is green and its Dhikr is 'Ya Wahid'."},
+  {c:"The Subtleties",d:"easy",q:"Which Grand Prophet received knowledge of Akhfah — the violet subtlety?",a:"Prophet Mohammad",n:"Akhfah is violet and in the centre of the chest."},
+  {c:"The Subtleties",d:"easy",q:"Which Grand Prophet received knowledge of the Human Soul (Ruh)?",a:"Abraham",n:"The Human Soul is dark red and near the right side of the breast."},
+  {c:"The Subtleties",d:"easy",q:"Where in the human body is the subtlety of Ana located?",a:"In the head",n:"Its Dhikr is 'Ya Hu'. Through it, God can be seen in dreams."},
+  {c:"The Subtleties",d:"easy",q:"What colour is the subtlety of Khafi — Jesus's subtlety?",a:"Green",n:"Its Dhikr is 'Ya Wahid'."},
+  {c:"The Subtleties",d:"easy",q:"What colour is the subtlety of Akhfah — Prophet Mohammad's subtlety?",a:"Violet",n:"It is in the centre of the chest."},
+  {c:"The Heart",d:"easy",q:"What does constant remembrance of God in the heart produce?",a:"Noor — divine energy or divine light",n:"The more Noor produced, the more purified the heart becomes."},
+  {c:"The Heart",d:"easy",q:"What is the name of the awakened, secured heart that can tell good from bad?",a:"Qalb-e-Saleem",n:"Revived with God's remembrance, it gains sensibility."},
+  {c:"The Heart",d:"easy",q:"What is the name of the unawakened, senseless heart?",a:"Qalb-e-Snobar",n:"Reliance on a Qalb-e-Snobar is described as folly."},
+  {c:"The Nafs",d:"easy",q:"What animal does the Nafs look like?",a:"A dog",n:"With its dominance, man develops dog-like behaviour."},
+  {c:"The Nafs",d:"easy",q:"Where in the body is the home of the Nafs?",a:"The navel",n:"The Nafs is a Satanic cell residing at the navel point."},
+  {c:"The Nafs",d:"easy",q:"Which bird is attached to the Qalb and causes lust?",a:"The cockerel (rooster)",n:"With Dhikr of the Qalb, this bird is cleansed."},
+  {c:"The Nafs",d:"easy",q:"Which bird is attached to Sirri and causes greed?",a:"The crow",n:"Each bird afflicts a different subtlety of the breast."},
+  {c:"The Nafs",d:"easy",q:"Which bird is attached to Khafi and causes jealousy?",a:"The peacock",n:"The pigeon causes stinginess in Akhfah."},
+  {c:"The Nafs",d:"easy",q:"Which bird is attached to Akhfah and causes stinginess?",a:"The pigeon",n:"These four birds were purified in Abraham's body."},
+  {c:"The Nafs",d:"easy",q:"What creature sits between the Nafs and the Qalb, helping to misguide man?",a:"The Khannas — it resembles an elephant",n:"It assists the Nafs in misguiding man."},
+  {c:"The Nafs",d:"easy",q:"In which prophet's body were all four birds taken out, purified, and placed back?",a:"Abraham",n:"After purification, these birds began to dwell on trees."},
+];
+const HARD_Q=[
+  {c:"Religions & Souls",d:"hard",q:"What is described as the core and essence of all religions, superseding them all?",a:"God's Love",n:"God's love supersedes all religions and is the core of every faith."},
+  {c:"Religions & Souls",d:"hard",q:"How many parts of exoteric (outer) knowledge are there compared to esoteric (inner)?",a:"Three parts exoteric, one part esoteric",n:"Khidr (Vishnu Maharaj) dispensed the esoteric knowledge."},
+  {c:"Religions & Souls",d:"hard",q:"Who is said to have dispensed the esoteric knowledge of God?",a:"Khidr — also known as Vishnu Maharaj",n:"Three parts of knowledge were exoteric, one part esoteric."},
+  {c:"Prophets & Numbers",d:"hard",q:"How many years before the Command 'Be' were the archangels and Lata'if created?",a:"Seventy thousand years",n:"The archangels and subtleties pre-existed all souls."},
+  {c:"Prophets & Numbers",d:"hard",q:"How many volts of electricity does the human body possess?",a:"1 to 1½ volts",n:"This electricity sustains agility and lessens in old age."},
+  {c:"Prophets & Numbers",d:"hard",q:"How many spirits in total are enclosed within the human body?",a:"Sixteen spirits",n:"In addition to the Nafs (Khannas) and four birds — sixteen total."},
+  {c:"Prophets & Numbers",d:"hard",q:"How many special divine individuals known as Sultan al Fuqra exist in total?",a:"Seven",n:"They possess Tifl-e-Noori and are known as 'The Might of God'."},
+  {c:"Prophets & Numbers",d:"hard",q:"How many parts of esoteric knowledge were there across Messengers and Saints?",a:"Ten parts",n:"5 Grand Messengers × 2 halves passed to Saints = 10 total."},
+  {c:"Creation & Cosmology",d:"hard",q:"What was Adam's original name as referenced in the Hindu tradition?",a:"Shanker Jee",n:"Adam's body was created from clay of paradise."},
+  {c:"Creation & Cosmology",d:"hard",q:"Which chapter of the Quran is referenced with: 'The stars and the trees prostrated to God'?",a:"Chapter Rehman (Ar-Rahman)",n:"God asked all souls if He was their creator and all affirmed and prostrated."},
+  {c:"Creation & Cosmology",d:"hard",q:"What was the Earth before life appeared — before mineral souls arrived?",a:"Nothing but ashes",n:"Mineral souls consolidated ashes into stone; botanical spirits sprouted trees."},
+  {c:"Creation & Cosmology",d:"hard",q:"Where were souls of women positioned in the primordial arrangement?",a:"Beyond God's sight — in a distant row",n:"This is why women may speak with God but cannot see God."},
+  {c:"Creation & Cosmology",d:"hard",q:"What type of spirit arrives first in the womb to coagulate the blood?",a:"The mineral spirit",n:"Botanical spirit helps it grow. After four months, the bio-spirit enters."},
+  {c:"Creation & Cosmology",d:"hard",q:"What happens to Lata'if and the human soul after death, if the subtleties were enlightened?",a:"They enter Il'liyeen",n:"If not enlightened, Lata'if decay in the grave."},
+  {c:"Creation & Cosmology",d:"hard",q:"Name the six realms beyond the physical world (Nasut).",a:"Malakut, Ankabut, Jabrut, Lahut, Wahdat and Ahdiyat",n:"Each subtlety is connected to a different realm."},
+  {c:"Creation & Cosmology",d:"hard",q:"What realm does the Qalb reach, and what is its final destination in the hereafter?",a:"It reaches Malakut; its destination is Khuld (the lowest paradise)",n:"All worship of the Lata'if reaches God's empyrean (Arsh-e-Bala) through Qalb."},
+  {c:"The Subtleties",d:"hard",q:"What is the Dhikr (remembrance) associated with the Subtlety of Sirri?",a:"Ya Hayyu, Ya Qayyum",n:"Sirri is white and reaches the Realm of Nothingness (Lahut)."},
+  {c:"The Subtleties",d:"hard",q:"What is the Dhikr associated with the Subtlety of Khafi?",a:"Ya Wahid",n:"Khafi is green and reaches the Realm of Divine Unity (Wahdat)."},
+  {c:"The Subtleties",d:"hard",q:"What is the Dhikr associated with the Subtlety of Akhfah?",a:"Ya Ahad",n:"Akhfah is violet and sits in the centre of the chest."},
+  {c:"The Subtleties",d:"hard",q:"What is the Dhikr associated with the Subtlety of Ana?",a:"Ya Hu",n:"Ana is colourless, in the head, and can see God unveiled."},
+  {c:"The Subtleties",d:"hard",q:"What realm does the Human Soul (Ruh) reach?",a:"Jabrut — the Realm of Souls, also the Station of Gabriel",n:"Its colour is dark red. Wrath transforms into majesty through divine heat."},
+  {c:"The Subtleties",d:"hard",q:"What realm does the Subtlety of Sirri reach?",a:"Lahut — the Realm of Nothingness",n:"Sirri is white. Its Dhikr is 'Ya Hayyu, Ya Qayyum'."},
+  {c:"The Subtleties",d:"hard",q:"The book compares the Qalb to what role between man and God?",a:"A telephone operator",n:"Man receives divine reason and revelation through the Qalb."},
+  {c:"The Subtleties",d:"hard",q:"What special spirit, found in only 7 people, is known as the Sultan al Fuqra?",a:"Tifl-e-Noori — the Spirit of God's Light",n:"They can guide anyone to the Maqam Mehmood (Station of Praise and Glory)."},
+  {c:"The Subtleties",d:"hard",q:"Through which subtlety can God be seen in Transcendental Meditation (Muraqibah)?",a:"The Jussa-e-Tawfeeq-e-Ilahi (Divine Sub-spirit)",n:"Through Tifl-e-Noori, God can be seen in full waking consciousness."},
+  {c:"The Subtleties",d:"hard",q:"What colour is the Subtlety of Ana?",a:"Colourless — it has no colour",n:"Its Dhikr is 'Ya Hu'. It is in the head and can see God unveiled."},
+  {c:"The Nafs",d:"hard",q:"What does the Nafs do when a person is in a deep sleep?",a:"It leaves the body and joins evil gatherings of Jinns in the person's guise",n:"The Khannas accompanies it."},
+  {c:"The Nafs",d:"hard",q:"What does the book say is the diet of the Nafs?",a:"Phosphorus and bad odour",n:"Also found in bones, coal, and cow dung."},
+  {c:"The Nafs",d:"hard",q:"What happens to the Nafs of sinners after their death?",a:"The dominant Nafs joins groups of Satans and enters living bodies to harm them",n:"These become known as evil spirits."},
+  {c:"The Nafs",d:"hard",q:"The body belongs to the Perfect Spiritual Guide and Ana belongs to God. Who does the Nafs belong to?",a:"The Satan",n:"All five souls are related to the five Grand Prophets respectively."},
+  {c:"The Heart's Journey",d:"hard",q:"Name the four stages of the Qalb from unawakened to most advanced.",a:"Qalb-e-Snobar → Qalb-e-Saleem → Qalb-e-Muneeb → Qalb-e-Shaheed",n:"At the Witnessing Heart stage, God becomes closer than the jugular vein."},
+  {c:"The Heart's Journey",d:"hard",q:"What is the term for the heart that has turned toward God but still lacks correct decision-making power?",a:"Qalb-e-Muneeb — the Heart Turned to God",n:"It prevents vice but cannot yet make fully correct decisions."},
+  {c:"The Heart's Journey",d:"hard",q:"What is the term for the heart upon which God's Light begins to fall?",a:"Qalb-e-Shaheed — the Witnessing Heart",n:"At this stage the Nafs becomes Mutma'inna (the Divinely Content Self)."},
+  {c:"The Heart's Journey",d:"hard",q:"What does God declare about the person who has reached the Witnessing Heart stage?",a:"'I become his tongue, with which he speaks, and I become his hands with which he holds'",n:"At this stage, God is closer than the jugular vein."},
+  {c:"The Heart's Journey",d:"hard",q:"What is the name for the Self that has become divinely content through God's theophanies?",a:"Nafs-e-Mutma'inna — the Divinely Content Self",n:"This occurs when God's theophanies fall upon the Qalb-e-Shaheed."},
+  {c:"The Heart's Journey",d:"hard",q:"What does the word 'Allah' do when synchronised within the heartbeats?",a:"It reaches all veins and arteries through the blood and revives the souls",n:"This is how divine energy (Noor) is generated in the heart."},
+  {c:"The Heart's Journey",d:"hard",q:"What is a Dalil, and what must always accompany it?",a:"A Dalil is a divine argument/reason — it must be accompanied by Ilhaam (inspiration)",n:"Ilhaam is not authentic without a Dalil."},
+  {c:"Saints & Spirituality",d:"hard",q:"Which famous Saint had a thief become a Saint through a single merciful glance?",a:"Sheikh Abdul Qadir Jilani",n:"Abu Bakar Hawari and Mangha Daku also became Saints through such a glance."},
+  {c:"Saints & Spirituality",d:"hard",q:"What is the name of the station the Sultan al Fuqra can guide anyone to?",a:"Maqam Mehmood — the Station of Praise and Glory",n:"They guide anyone there through worship, austerities, or a merciful glance."},
+  {c:"Saints & Spirituality",d:"hard",q:"On the Night of Ascension, whose grave did Prophet Mohammad pass and see still engaged in worship?",a:"Prophet Moses (Musa)",n:"When Mohammad reached the celestial sphere, Moses was present there too."},
+  {c:"Saints & Spirituality",d:"hard",q:"Where did His Divine Eminence Gohar Shahi seclude Himself for three years?",a:"The mountains of Sehwan and in Laal Bagh",n:"This was for the sake of God's love."},
+  {c:"Saints & Spirituality",d:"hard",q:"The book states esoteric knowledge was once confined to elite Saints but is now available to whom?",a:"All of humanity — the common people",n:"Made possible through the grace of His Divine Eminence Gohar Shahi."},
+  {c:"Saints & Spirituality",d:"hard",q:"How was esoteric knowledge carried on through the generations?",a:"From one heart to another in the chain of Saints",n:"It is also known as 'The Esoteric Scripture'."},
+  {c:"Saints & Spirituality",d:"hard",q:"According to the book, if you desire paradise, what should you do?",a:"Worship extensively to reach the highest level of paradise",n:"If you seek God Himself, learn spirituality to obtain union with God."},
+];
+
+/* ════ CONSTANTS ════ */
+const DOTS=['#e03535','#2878e8','#18b860','#e87820'];
+const SCLRS=['--c1','--c2','--c3','--c4'];
+const DSC=['ds1','ds2','ds3','ds4'];
+const HTC=['ht1','ht2','ht3','ht4'];
+const DEF_T=['Team Sunrise','Team Moonlight','Team Starfire','Team Ocean'];
+const DEF_P=['Player One','Player Two','Player Three','Player Four'];
+
+/* ════ FIREBASE & ROOM ════ */
+let db=null,roomRef=null;
+const params=new URLSearchParams(location.search);
+const IS_HOST=params.has('host');
+let ROOM_CODE=params.get('room')||'main';
+
+function initFB(){
+  try{
+    if(!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
+    db=firebase.database();
+    roomRef=db.ref('divineQuiz/'+ROOM_CODE);
+  }catch(e){db=null;}
+}
+function fbSet(s){ if(db&&roomRef) roomRef.set(s); lsSet(s); }
+function fbOn(cb){ if(db&&roomRef){ roomRef.on('value',snap=>{ const v=snap.val(); lsSet(v); cb(v); }); } else { window.addEventListener('storage',e=>{ if(e.key==='dqState') cb(JSON.parse(e.newValue)); }); cb(lsGet()); } }
+function lsSet(s){ if(s) localStorage.setItem('dqState',JSON.stringify(s)); }
+function lsGet(){ try{return JSON.parse(localStorage.getItem('dqState'))||null}catch(e){return null} }
+
+/* ════ UTILS ════ */
+function shuffle(a){const b=[...a];for(let i=b.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]];}return b;}
+function openHost(){ window.open(location.pathname+'?host&room='+ROOM_CODE,'_blank'); }
+function openDisplay(){ window.open(location.pathname+'?room='+ROOM_CODE,'_blank'); }
+function rndCode(){ const c='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let s='';for(let i=0;i<6;i++)s+=c[Math.floor(Math.random()*c.length)];return s; }
+
+/* ════ HOST STATE ════ */
+let hm='teams',hcnt=2,hdiff='easy',hqc=20,hHMax=3;
+let hTInt=null,hTSecs=30,hTMax=30;
+
+function hMode(m){hm=m;['teams','players'].forEach(v=>document.getElementById('hb-'+v).classList.toggle('on',v===m));document.getElementById('h-cnt-lbl').textContent=m==='teams'?'Step 2 — How many teams?':'Step 2 — How many players?';document.getElementById('h-nm-lbl').textContent=m==='teams'?'Step 3 — Team Names':'Step 3 — Player Names';document.getElementById('h-mem-card').style.display=m==='teams'?'':'none';hBnames();if(m==='teams')hBmembers();}
+function hCount(n){hcnt=n;[2,3,4].forEach(i=>document.getElementById('hc-'+i).classList.toggle('on',i===n));hBnames();if(hm==='teams')hBmembers();}
+function hDiff(d){hdiff=d;['easy','hard','mixed'].forEach(v=>document.getElementById('hd-'+v).classList.toggle('on',v===d));}
+function hQc(n){hqc=n;[10,20,30,0].forEach(v=>document.getElementById('hq-'+v).classList.toggle('on',v===n));}
+function hHintMax(n){hHMax=n;[0,1,2,3].forEach(v=>document.getElementById('hh-'+v).classList.toggle('on',v===n));}
+function hBnames(){const g=document.getElementById('h-names'),df=hm==='teams'?DEF_T:DEF_P;g.innerHTML='';for(let i=0;i<hcnt;i++){const r=document.createElement('div');r.className='row-c';r.innerHTML=`<div class="dot" style="background:${DOTS[i]}"></div><input class="inp" id="hn-${i}" placeholder="${df[i]}" maxlength="22">`;g.appendChild(r);}}
+function hBmembers(){const g=document.getElementById('h-members');g.innerHTML='';for(let i=0;i<hcnt;i++){const w=document.createElement('div');w.style.marginBottom='8px';w.innerHTML=`<div style="font-size:10px;font-weight:800;letter-spacing:2px;text-transform:uppercase;color:${DOTS[i]};margin-bottom:5px">Team ${i+1}</div><input class="inp" id="hm-${i}" placeholder="e.g. Ahmed, Sara, Omar" maxlength="40">`;g.appendChild(w);}}
+function hNewCode(){ROOM_CODE=rndCode();location.href=location.pathname+'?host&room='+ROOM_CODE;}
+function updateLinks(){const base=location.origin+location.pathname;document.getElementById('h-code-val').textContent=ROOM_CODE;document.getElementById('h-disp-link').textContent=base+'?room='+ROOM_CODE;document.getElementById('h-host-link').textContent=base+'?host&room='+ROOM_CODE;document.getElementById('h-code-banner').classList.add('on');}
+function copyLink(t){const el=document.getElementById(t==='disp'?'h-disp-link':'h-host-link');navigator.clipboard.writeText(el.textContent).then(()=>{const toast=document.getElementById('h-copy-toast');toast.style.display='block';setTimeout(()=>toast.style.display='none',2000);});}
+
+function hStart(){
+  const df=hm==='teams'?DEF_T:DEF_P;
+  const names=[],members=[];
+  for(let i=0;i<hcnt;i++){const inp=document.getElementById('hn-'+i);names.push((inp&&inp.value.trim())||df[i]);const m=document.getElementById('hm-'+i);members.push(m?m.value.trim():'');}
+  let pool=[];
+  if(hdiff==='easy')pool=[...EASY_Q];
+  else if(hdiff==='hard')pool=[...HARD_Q];
+  else pool=[...EASY_Q,...HARD_Q];
+  const sh=shuffle(pool);
+  const qs=hqc===0?sh:sh.slice(0,Math.min(hqc,sh.length));
+  hTMax=30;hTSecs=30;
+  fbSet({status:'game',config:{mode:hm,count:hcnt,names,members,hintMax:hHMax},questions:qs,cur:0,scores:new Array(hcnt).fill(0),hints:new Array(hcnt).fill(hHMax),revealed:false,timer:30,tMax:30,buzzed:-1,buzzTs:0,fb:null,activeHint:null});
+  hShowGame();
+}
+function hShowGame(){document.getElementById('hp-setup').classList.remove('on');document.getElementById('hp-game').classList.add('on');hRenderGame();}
+function hRenderGame(){
+  const s=lsGet();if(!s||!s.questions)return;
+  const q=s.questions[s.cur]||{};
+  document.getElementById('hg-cat').textContent=q.c||'';
+  const de=document.getElementById('hg-diff');de.textContent=(q.d||'').toUpperCase();de.className='hg-diff '+(q.d||'easy');
+  document.getElementById('hg-qnum').textContent=`Q ${(s.cur||0)+1} / ${s.questions.length}`;
+  document.getElementById('hg-q').textContent=q.q||'';
+  document.getElementById('hg-a').textContent=q.a||'';
+  document.getElementById('hg-hint').textContent=q.n||'';
+  hTMax=s.tMax||30;hTSecs=s.timer||30;
+  document.getElementById('h-timer-num').textContent=s.timer||30;
+  document.getElementById('h-timer-num').classList.toggle('urg',(s.timer||30)<=10);
+  document.getElementById('h-clear-hint').style.display=s.activeHint?'':'none';
+  hBuildTeams(s);
+}
+function hBuildTeams(s){
+  const el=document.getElementById('hg-teams');el.innerHTML='';
+  for(let i=0;i<s.config.count;i++){
+    const rem=s.hints[i];
+    const d=document.createElement('div');d.className=`h-team ${HTC[i]}`;d.id=`htc-${i}`;
+    const mem=s.config.members[i]?`<div class="ht-members">${s.config.members[i]}</div>`:'';
+    // hint dots for host
+    let dots='';
+    for(let h=0;h<(s.config.hintMax||3);h++) dots+=`<div class="ht-hdot${h<rem?'':' used'}" id="hhdot-${i}-${h}"></div>`;
+    const hintLabel=rem>0?`💡 Hint (${rem} left)`:`💡 No Hints Left`;
+    d.innerHTML=`
+      <div class="ht-top">
+        <div class="ht-info"><div class="ht-name">${s.config.names[i]}</div>${mem}</div>
+        <div class="ht-right">
+          <div class="ht-score" id="ht-sc-${i}">${s.scores[i]}</div>
+          <div class="ht-hint-dots">${dots}</div>
+        </div>
+      </div>
+      <div class="ht-btns">
+        <button class="ht-btn ht-buzz" onclick="hBuzz(${i})">⚡ Buzz</button>
+        <button class="ht-btn ht-ok" onclick="hCorrect(${i})">✓ +10</button>
+        <button class="ht-btn ht-no" onclick="hWrong(${i})">✗ −10</button>
+        <button class="ht-btn ht-hint" onclick="hUseHint(${i})" ${rem<=0?'disabled':''} id="ht-hbtn-${i}">${hintLabel}</button>
+        <button class="ht-btn ht-adj" onclick="hAdj(${i},10)">+</button>
+        <button class="ht-btn ht-adj" onclick="hAdj(${i},-10)">−</button>
+      </div>`;
+    el.appendChild(d);
+  }
+}
+function hBuzz(idx){const s=lsGet();if(!s)return;fbSet({...s,buzzed:idx,buzzTs:Date.now()});}
+function hCorrect(idx){const s=lsGet();if(!s)return;s.scores[idx]=Math.max(0,s.scores[idx]+10);const el=document.getElementById('ht-sc-'+idx);if(el)el.textContent=s.scores[idx];fbSet({...s,scores:s.scores,fb:{type:'correct',team:idx,name:s.config.names[idx],ts:Date.now()},buzzed:-1});sndOk();}
+function hWrong(idx){const s=lsGet();if(!s)return;s.scores[idx]=Math.max(0,s.scores[idx]-10);const el=document.getElementById('ht-sc-'+idx);if(el)el.textContent=s.scores[idx];fbSet({...s,scores:s.scores,fb:{type:'wrong',team:idx,name:s.config.names[idx],ts:Date.now()},buzzed:-1});sndNo();}
+function hAdj(idx,pts){const s=lsGet();if(!s)return;s.scores[idx]=Math.max(0,s.scores[idx]+pts);const el=document.getElementById('ht-sc-'+idx);if(el)el.textContent=s.scores[idx];fbSet({...s,scores:s.scores});}
+
+/* ── HINT LOGIC ── */
+function hUseHint(idx){
+  const s=lsGet();if(!s)return;
+  if(s.hints[idx]<=0)return;
+  s.hints[idx]--;
+  const q=s.questions[s.cur];
+  const hintText=q.n&&q.n.trim()?q.n:'No additional hint available for this question.';
+  fbSet({...s,hints:s.hints,activeHint:{text:hintText,team:idx,name:s.config.names[idx],ts:Date.now()}});
+  sndHint();
+  // Update host button immediately
+  const btn=document.getElementById('ht-hbtn-'+idx);
+  if(btn){btn.textContent=s.hints[idx]>0?`💡 Hint (${s.hints[idx]} left)`:'💡 No Hints Left';btn.disabled=s.hints[idx]<=0;}
+  // Update hint dots
+  for(let h=0;h<(s.config.hintMax||3);h++){const d=document.getElementById(`hhdot-${idx}-${h}`);if(d)d.classList.toggle('used',h>=s.hints[idx]);}
+  document.getElementById('h-clear-hint').style.display='';
+}
+function hClearHint(){const s=lsGet();if(!s)return;fbSet({...s,activeHint:null});document.getElementById('h-clear-hint').style.display='none';}
+
+function hReveal(){const s=lsGet();if(!s)return;fbSet({...s,revealed:true});}
+function hNext(){const s=lsGet();if(!s)return;if(s.cur<s.questions.length-1){hTstop();fbSet({...s,cur:s.cur+1,revealed:false,buzzed:-1,fb:null,activeHint:null,timer:s.tMax,timerRunning:false});hRenderGame();}else hEnd();}
+function hPrev(){const s=lsGet();if(!s)return;if(s.cur>0){hTstop();fbSet({...s,cur:s.cur-1,revealed:false,buzzed:-1,fb:null,activeHint:null,timer:s.tMax,timerRunning:false});hRenderGame();}}
+function hEnd(){hTstop();const s=lsGet();if(!s)return;fbSet({...s,status:'winner'});}
+function hBackSetup(){hTstop();document.getElementById('hp-game').classList.remove('on');document.getElementById('hp-setup').classList.add('on');}
+function hTset(n){hTMax=n;hTSecs=n;hTstop();const s=lsGet();if(s)fbSet({...s,timer:n,tMax:n,timerRunning:false});document.getElementById('h-timer-num').textContent=n;document.getElementById('h-timer-num').classList.remove('urg');}
+function hTreset(){hTstop();hTSecs=hTMax;const s=lsGet();if(s)fbSet({...s,timer:hTMax,timerRunning:false});document.getElementById('h-timer-num').textContent=hTMax;document.getElementById('h-timer-num').classList.remove('urg');}
+function hTstart(){hTstop();const s=lsGet();if(s)fbSet({...s,timerRunning:true});hTInt=setInterval(()=>{hTSecs--;const el=document.getElementById('h-timer-num');if(el){el.textContent=hTSecs;el.classList.toggle('urg',hTSecs<=10);}const cur=lsGet();if(cur)fbSet({...cur,timer:hTSecs});if(hTSecs<=0){hTstop();const cu=lsGet();if(cu)fbSet({...cu,timerRunning:false});sndEnd();}},1000);}
+function hTstop(){if(hTInt){clearInterval(hTInt);hTInt=null;}const s=lsGet();if(s&&s.timerRunning)fbSet({...s,timerRunning:false});}
+
+/* ════ DISPLAY LOGIC ════ */
+let dBuzzTs=0,dFbTs=0,dHintTs=0;
+
+function dPanel(id){
+  ['dv-wait','dv-game','dv-win'].forEach(p=>{const e=document.getElementById(p);e.classList.remove('on');e.style.display='none';});
+  const el=document.getElementById(id);el.classList.add('on');el.style.display='flex';
+}
+function dRender(s,old){
+  if(!s||s.status==='waiting'||!s.status){dPanel('dv-wait');return;}
+  if(s.status==='winner'){dPanel('dv-win');dWinner(s);return;}
+  if(s.status==='game'){
+    dPanel('dv-game');
+    dQ(s);dScores(s);dTimer(s);
+    if(s.buzzTs&&s.buzzTs!==dBuzzTs&&s.buzzed>=0){dBuzzTs=s.buzzTs;dBuzz(s);}
+    if(s.fb&&s.fb.ts&&s.fb.ts!==dFbTs){dFbTs=s.fb.ts;dFeedback(s.fb);}
+    // Hint display
+    if(s.activeHint&&s.activeHint.ts&&s.activeHint.ts!==dHintTs){dHintTs=s.activeHint.ts;dShowHint(s.activeHint);}
+    if(!s.activeHint){dHideHint();}
+  }
+}
+function dQ(s){
+  const q=s.questions[s.cur];
+  document.getElementById('dg-qtext').textContent=q.q;
+  document.getElementById('dg-qnum').textContent=`Question ${s.cur+1} of ${s.questions.length}`;
+  document.getElementById('dg-qnum-bar').textContent=`Question ${s.cur+1} of ${s.questions.length}`;
+  document.getElementById('dg-cat').textContent=q.c;
+  const dp=document.getElementById('dg-diff');dp.textContent=q.d.toUpperCase();dp.className='dg-diff-pill '+q.d;
+  document.getElementById('dg-ans-text').textContent=q.a;
+  document.getElementById('dg-ans-note').textContent=q.n||'';
+  document.getElementById('dg-ans-hide').style.display=s.revealed?'none':'block';
+  document.getElementById('dg-ans-show').classList.toggle('vis',s.revealed);
+  document.getElementById('dg-progbar').style.width=((s.cur+1)/s.questions.length*100).toFixed(1)+'%';
+}
+function dScores(s){
+  const row=document.getElementById('dg-scores');
+  const dotSize=`clamp(8px,.9vw,13px)`;
+  if(row.children.length!==s.config.count){
+    row.innerHTML='';
+    for(let i=0;i<s.config.count;i++){
+      const c=document.createElement('div');c.className=`dsc ${DSC[i]}`;c.id=`dsc-${i}`;
+      const lbl=s.config.mode==='teams'?'Team':'Player';
+      const mem=s.config.members[i]?`<div class="dsc-members">${s.config.members[i]}</div>`:'';
+      // hint dots
+      let hdots='';
+      for(let h=0;h<(s.config.hintMax||3);h++) hdots+=`<div class="dsc-hdot${h<s.hints[i]?'':' used'}" id="dhdot-${i}-${h}" style="width:${dotSize};height:${dotSize}"></div>`;
+      c.innerHTML=`<div class="dsc-lbl">${lbl} ${i+1}</div><div class="dsc-name">${s.config.names[i]}</div>${mem}<div class="dsc-score" id="dsc-sc-${i}">${s.scores[i]}</div><div class="dsc-hints">${hdots}</div>`;
+      row.appendChild(c);
+    }
+  } else {
+    for(let i=0;i<s.config.count;i++){
+      const e=document.getElementById('dsc-sc-'+i);if(e)e.textContent=s.scores[i];
+      // update hint dots
+      for(let h=0;h<(s.config.hintMax||3);h++){const d=document.getElementById(`dhdot-${i}-${h}`);if(d)d.classList.toggle('used',h>=s.hints[i]);}
+    }
+  }
+}
+function dTimer(s){const e=document.getElementById('dg-timer');e.textContent=s.timer;e.classList.toggle('urg',s.timer<=10);}
+function dBuzz(s){
+  const col=`var(${SCLRS[s.buzzed]})`;
+  document.getElementById('ov-buzz-bg').style.background=`var(${SCLRS[s.buzzed]})`;
+  document.getElementById('ov-buzz-inner').style.cssText=`border-color:${col};background:rgba(0,0,0,.3)`;
+  document.getElementById('ov-buzz-name').style.color='#fff';
+  document.getElementById('ov-buzz-name').textContent='⚡ '+s.config.names[s.buzzed];
+  document.getElementById('ov-buzz-name').style.textShadow=`0 0 40px ${col}`;
+  const card=document.getElementById('dsc-'+s.buzzed);if(card)card.classList.add('buzz-glow');
+  const ov=document.getElementById('ov-buzz');
+  ov.style.animation='buzz-in .4s cubic-bezier(.34,1.56,.64,1)';
+  ov.classList.add('on');
+  sndBuzz(s.buzzed);
+  setTimeout(()=>{ov.classList.remove('on');ov.style.animation='';if(card)card.classList.remove('buzz-glow');},2200);
+}
+function dFeedback(fb){
+  if(fb.type==='correct'){
+    document.getElementById('ov-correct-label').textContent=`${fb.name} — Correct! +10 Points`;
+    const ov=document.getElementById('ov-correct');ov.classList.add('on');
+    sndOk();setTimeout(()=>ov.classList.remove('on'),1600);
+  }else{
+    document.getElementById('ov-wrong-label').textContent=`${fb.name} — Wrong! −10 Points`;
+    const ov=document.getElementById('ov-wrong');ov.classList.add('on');
+    sndNo();setTimeout(()=>ov.classList.remove('on'),1600);
+  }
+}
+function dShowHint(hint){
+  document.getElementById('dg-hint-who').textContent=`${hint.name} used a lifeline`;
+  document.getElementById('dg-hint-text').textContent=hint.text;
+  const w=document.getElementById('dg-hint-wrap');
+  w.classList.remove('show');
+  void w.offsetWidth; // force reflow for animation
+  w.classList.add('show');
+  sndHint();
+}
+function dHideHint(){document.getElementById('dg-hint-wrap').classList.remove('show');}
+function dWinner(s){
+  const mx=Math.max(...s.scores);
+  const ws=s.scores.reduce((a,sc,i)=>sc===mx?[...a,i]:a,[]);
+  const ne=document.getElementById('dw-name'),pe=document.getElementById('dw-pts');
+  if(ws.length>1){ne.textContent="It's a Tie!";ne.style.color='var(--gold)';pe.textContent=`Both scored ${mx} points`;}
+  else{ne.textContent=s.config.names[ws[0]];ne.style.color=`var(${SCLRS[ws[0]]})`;pe.textContent=`${mx} points · Winner!`;}
+}
+
+/* ════ SOUNDS ════ */
+function ac(){return new(window.AudioContext||window.webkitAudioContext)();}
+function sndOk(){try{const c=ac(),n=c.currentTime;[[523,0],[659,.1],[784,.2],[1047,.32]].forEach(([f,t])=>{const o=c.createOscillator(),g=c.createGain();o.connect(g);g.connect(c.destination);o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(.22,n+t);g.gain.exponentialRampToValueAtTime(.001,n+t+.28);o.start(n+t);o.stop(n+t+.28);});}catch(e){}}
+function sndNo(){try{const c=ac(),n=c.currentTime;[[280,0],[200,.14],[150,.28]].forEach(([f,t])=>{const o=c.createOscillator(),g=c.createGain();o.connect(g);g.connect(c.destination);o.type='sawtooth';o.frequency.value=f;g.gain.setValueAtTime(.28,n+t);g.gain.exponentialRampToValueAtTime(.001,n+t+.22);o.start(n+t);o.stop(n+t+.22);});}catch(e){}}
+function sndBuzz(i){try{const c=ac(),o=c.createOscillator(),g=c.createGain();o.connect(g);g.connect(c.destination);o.type='sawtooth';o.frequency.value=[200,280,240,310][i]||220;g.gain.setValueAtTime(.32,c.currentTime);g.gain.exponentialRampToValueAtTime(.001,c.currentTime+.48);o.start(c.currentTime);o.stop(c.currentTime+.48);}catch(e){}}
+function sndEnd(){try{const c=ac();[0,.16,.32].forEach(t=>{const o=c.createOscillator(),g=c.createGain();o.connect(g);g.connect(c.destination);o.type='square';o.frequency.value=160;g.gain.setValueAtTime(.18,c.currentTime+t);g.gain.exponentialRampToValueAtTime(.001,c.currentTime+t+.14);o.start(c.currentTime+t);o.stop(c.currentTime+t+.14);});}catch(e){}}
+function sndHint(){
+  // Soft magical shimmer — ascending gentle chime
+  try{
+    const c=ac(),n=c.currentTime;
+    [[880,0,.14],[1108,.1,.16],[1320,.22,.2],[1760,.36,.28]].forEach(([f,t,dur])=>{
+      const o=c.createOscillator(),g=c.createGain();
+      o.connect(g);g.connect(c.destination);
+      o.type='sine';o.frequency.value=f;
+      g.gain.setValueAtTime(0,n+t);
+      g.gain.linearRampToValueAtTime(.16,n+t+.04);
+      g.gain.exponentialRampToValueAtTime(.001,n+t+dur);
+      o.start(n+t);o.stop(n+t+dur+.05);
+    });
+  }catch(e){}
+}
+
+/* ════ INIT ════ */
+initFB();
+if(IS_HOST){
+  document.getElementById('hv').classList.add('on');
+  document.getElementById('dv').classList.remove('on');
+  hBnames();hBmembers();hMode('teams');
+  if(ROOM_CODE==='main'){ROOM_CODE=rndCode();history.replaceState(null,'',location.pathname+'?host&room='+ROOM_CODE);}
+  updateLinks();
+  fbOn(s=>{lsSet(s);if(s&&s.status==='game')hShowGame();});
+}else{
+  document.getElementById('dv').classList.add('on');
+  document.getElementById('hv').classList.remove('on');
+  ['dv-wait','dv-game','dv-win'].forEach(id=>{const e=document.getElementById(id);e.style.display='none';});
+  document.getElementById('dv-wait').style.display='flex';
+  fbOn(s=>{if(s)lsSet(s);dRender(s,null);});
+}
+</script>
+</body>
+</html>
